@@ -25,7 +25,8 @@ arquivo em um commit próprio antes de mudar o código, para o registro continua
 | D10 | Casos sem histórico | Aceitar a perda e declarar | Adotada |
 | D11 | Histórico de cortes | Parquet versionado no git | Implementada |
 | D12 | Nota do candidato | Calculada das 5 notas; 2 casas, meio centésimo para cima | Implementada; reproduz o CSV de 2017–2023 |
-| D13 | Contrato Modelo ↔ Aplicação | Ver seção própria | Montagem implementada e verificada; modelo e aplicação não existem |
+| D13 | Contrato Modelo ↔ Aplicação | Ver seção própria | Montagem verificada; modelo final salvo; aplicação não existe |
+| D14 | Avaliação final | Uma rodada em 2023 com os modelos congelados | Plano registrado |
 
 ---
 
@@ -423,6 +424,40 @@ foi validado, e a aplicação precisa informar isso.
 **Modelo escolhido na validação (27/11/2026).** `models/pipeline_final.joblib` (não versionado; gerado
 por `python -m src.experimentos`) e `models/metadados.json` existem. A avaliação em 2023 está pendente
 e marcada nos metadados.
+
+---
+
+## D14. Avaliação final em 2023 (registrada em 28/11/2026, antes de consultar 2023)
+
+**Modelos congelados.** Nada é ajustado durante a avaliação: modelo, pré-processamento, calibrador
+e limiar.
+
+| Abordagem | Origem | Escore das AUCs e do Brier | Decisão |
+|---|---|---|---|
+| Regra histórica | `NOTA_CANDIDATO >= CORTE_ANO_ANTERIOR` (D5) | `DIF_CORTE_ANTERIOR`, −10.000 sem histórico. **Não é probabilidade**: sem Brier | A própria regra (sem corte: 0) |
+| Logística sem recalibração | `C=10`, sem peso; `models/modelo_selecionado_A.joblib` | `predict_proba` | Limiar padrão 0,5 |
+| LightGBM | Melhor de A (15 folhas, mín. 200, sem peso), reconstruído | `predict_proba` | Limiar padrão 0,5 |
+| MLP | Melhor de A ((64,), α=0,0001, peso balanceado), reconstruída | `predict_proba` | Limiar padrão 0,5 |
+| **Modelo final** | `models/pipeline_final.joblib` (logística + isotônica) | `predict_proba` | Limiar dos metadados, 0.3086053412462908 |
+
+**Congelamento** (`python -m src.avaliacao --etapa congelar`, sem ler 2023).
+1. Conferir o SHA-256 do `pipeline_final.joblib`, que não é regenerado.
+2. Conferir que o estimador congelado dentro dele dá as mesmas probabilidades que
+   `modelo_selecionado_A.joblib`.
+3. Reconstruir o LightGBM e a MLP só com o treino 2018–2021 e o procedimento de
+   `src/modelos.py`, e conferir que reproduzem a AP registrada em `busca_A.csv`.
+4. Conferir as métricas de C do modelo final contra os metadados.
+5. Registrar o SHA-256 de cada objeto em `reports/avaliacao_2023/congelamento.json`.
+
+Qualquer divergência interrompe o processo antes de 2023.
+
+**Rodada oficial** (`python -m src.avaliacao --etapa avaliar`, uma única vez):
+- Recusa rodar se algum hash diferir do congelamento.
+- Usa só as inscrições de 2023 com alvo, com as entradas montadas por `montar_entrada_treino` e o
+  histórico de cortes até 2022: cada linha consulta só o corte de 2022.
+- Calcula AP, ROC-AUC, precisão, revocação, F1, matriz de confusão e, para as probabilidades, Brier.
+- A análise de erros (por grupo de modalidade, com e sem histórico, edição e faixa de diferença até o
+  corte) é só descritiva: nenhum resultado de 2023 altera o modelo.
 
 ---
 
