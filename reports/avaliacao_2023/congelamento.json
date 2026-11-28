@@ -1,0 +1,63 @@
+{
+  "registrado_em": "2026-11-28T19:14:05+00:00",
+  "codigo": {
+    "commit": "50166307d83fba9caeaab6ba818f4f2fc6146088",
+    "alteracoes_nao_commitadas": false
+  },
+  "versoes": {
+    "python": "3.13.17",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "pandas": "3.1.1",
+    "numpy": "2.5.5",
+    "joblib": "1.6.0"
+  },
+  "limiar_final": 0.3086053412462908,
+  "limiar_final_repr": "0.3086053412462908",
+  "limiar_padrao_sem_recalibracao": 0.5,
+  "modelo_final": {
+    "familia": "logistica",
+    "parametros": {
+      "C": 10.0,
+      "peso": null
+    },
+    "calibracao": "Isotônica"
+  },
+  "reconstruidos": {
+    "lightgbm": {
+      "configuracao": "num_leaves=15, min_child_samples=200, peso=None",
+      "ap_A_registrada": 0.5976774004392001,
+      "ap_A_reconstruida": 0.5976774004392001,
+      "segundos_ajuste": 5.6,
+      "avisos": []
+    },
+    "mlp": {
+      "configuracao": "hidden_layer_sizes=(64,), alpha=0.0001, peso=balanceado",
+      "ap_A_registrada": 0.6521151080233771,
+      "ap_A_reconstruida": 0.6521151080233771,
+      "segundos_ajuste": 25.1,
+      "avisos": []
+    }
+  },
+  "verificacoes": {
+    "final_contem_a_logistica_selecionada": true,
+    "logistica_ap_A_diferenca": 0.0,
+    "final_brier_C_diferenca": 0.0,
+    "lightgbm_ap_A_diferenca": 0.0,
+    "mlp_ap_A_diferenca": 0.0
+  },
+  "sha256": {
+    "pipeline_final": "7194bc9cd442646dc5e7dc5a90a6972758cf0b1e81d0f74f4400e0d92d27063f",
+    "logistica_sem_recalibracao": "feebfb43cbfbe8c69c41a5ed85db07583f7e8b2cbacb655acd60bb09f1a39a95",
+    "lightgbm": "aae01a81efc44b469224897f6ce8eac417a4e4237e5850b4c9f84993399c82cb",
+    "mlp": "2e0918ceafb247e379aa452ebfc55cdae839dc70e5c8cfd3e5a7089257c7d8a1",
+    "metadados": "8e16d8e2d8c7045db7206470ad3f267c2c240fc12778b4b70a80795112e108dc"
+  },
+  "arquivos": {
+    "pipeline_final": "models/pipeline_final.joblib",
+    "logistica_sem_recalibracao": "models/modelo_selecionado_A.joblib",
+    "lightgbm": "models/avaliacao_lightgbm.joblib",
+    "mlp": "models/avaliacao_mlp.joblib",
+    "metadados": "models/metadados.json"
+  }
+}

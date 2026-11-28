@@ -59,38 +59,6 @@ def test_calibradores_nao_alteram_o_modelo(df_limpo_sintetico):
         assert len(calibrado.calibrated_classifiers_) == 1
 
 
-@pytest.fixture
-def ambiente(df_limpo_sintetico, tmp_path, monkeypatch):
-    """Redireciona todos os arquivos para tmp_path e reduz a grade."""
-    parquet = tmp_path / "limpo.parquet"
-    df_limpo_sintetico.to_parquet(parquet, index=False)
-    historico = tmp_path / "historico.parquet"
-    from src.features import construir_historico
-    construir_historico(df_limpo_sintetico).to_parquet(historico, index=False)
-    relatorios, modelos_dir = tmp_path / "reports", tmp_path / "models"
-    modelos_dir.mkdir()
-    monkeypatch.setattr(config, "PARQUET_LIMPO", parquet)
-    monkeypatch.setattr(config, "HISTORICO_CORTES", historico)
-    monkeypatch.setattr(pt, "DIR_EXPERIMENTOS", relatorios)
-    monkeypatch.setattr(pt, "ARQUIVO_MAPA", relatorios / "mapa.csv")
-    for nome, caminho in {
-        "DIR_EXPERIMENTOS": relatorios, "ARQUIVO_MAPA": relatorios / "mapa.csv",
-        "ARQUIVO_BUSCA": relatorios / "busca.csv", "ARQUIVO_ENSAIO": relatorios / "ensaio.json",
-        "ARQUIVO_SELECAO": relatorios / "selecao.json", "MODELO_SELECIONADO": modelos_dir / "sel.joblib",
-        "PIPELINE_FINAL": modelos_dir / "final.joblib", "METADADOS": modelos_dir / "meta.json",
-        "FIGURA_CALIBRACAO": tmp_path / "fig.png",
-    }.items():
-        monkeypatch.setattr(ex, nome, caminho)
-    monkeypatch.setattr(modelos, "GRADE", {
-        "logistica": [{"C": 1.0, "peso": None}],
-        "lightgbm": [{"num_leaves": 15, "min_child_samples": 20, "peso": None}],
-        "mlp": [{"hidden_layer_sizes": (8,), "alpha": 1e-4, "peso": modelos.PESO_BALANCEADO}],
-    })
-    monkeypatch.setattr(modelos, "TAMANHO_ENSAIO_MLP", 500)
-    monkeypatch.setattr(modelos, "CONFIG_ENSAIO_MLP", {"hidden_layer_sizes": (8,), "alpha": 1e-4, "peso": None})
-    return tmp_path
-
-
 def test_etapas_de_ponta_a_ponta(ambiente, df_limpo_sintetico):
     pt.main()
     ex.main(["--etapa", "tudo"])

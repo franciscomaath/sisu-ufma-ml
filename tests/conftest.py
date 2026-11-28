@@ -2,6 +2,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src import avaliacao as av
+from src import config
+from src import experimentos as ex
+from src import modelos
+from src import particoes as pt
+from src.features import construir_historico
+
 
 @pytest.fixture
 def df_limpo_sintetico():
@@ -53,3 +60,49 @@ def df_bruto():
                 "SUBGRUPO_COTA": "NAO_APLICA",
             })
     return pd.DataFrame(linhas)
+
+
+@pytest.fixture
+def ambiente(df_limpo_sintetico, tmp_path, monkeypatch):
+    """Redireciona todos os arquivos para tmp_path e reduz a grade."""
+    parquet = tmp_path / "limpo.parquet"
+    df_limpo_sintetico.to_parquet(parquet, index=False)
+    historico = tmp_path / "historico.parquet"
+    construir_historico(df_limpo_sintetico).to_parquet(historico, index=False)
+    relatorios, modelos_dir = tmp_path / "reports", tmp_path / "models"
+    modelos_dir.mkdir()
+    monkeypatch.setattr(config, "PARQUET_LIMPO", parquet)
+    monkeypatch.setattr(config, "HISTORICO_CORTES", historico)
+    monkeypatch.setattr(pt, "DIR_EXPERIMENTOS", relatorios)
+    monkeypatch.setattr(pt, "ARQUIVO_MAPA", relatorios / "mapa.csv")
+    for nome, caminho in {
+        "DIR_EXPERIMENTOS": relatorios, "ARQUIVO_MAPA": relatorios / "mapa.csv",
+        "ARQUIVO_BUSCA": relatorios / "busca.csv", "ARQUIVO_ENSAIO": relatorios / "ensaio.json",
+        "ARQUIVO_SELECAO": relatorios / "selecao.json", "MODELO_SELECIONADO": modelos_dir / "sel.joblib",
+        "PIPELINE_FINAL": modelos_dir / "final.joblib", "METADADOS": modelos_dir / "meta.json",
+        "FIGURA_CALIBRACAO": tmp_path / "fig.png",
+    }.items():
+        monkeypatch.setattr(ex, nome, caminho)
+    monkeypatch.setattr(modelos, "GRADE", {
+        "logistica": [{"C": 1.0, "peso": None}],
+        "lightgbm": [{"num_leaves": 15, "min_child_samples": 20, "peso": None}],
+        "mlp": [{"hidden_layer_sizes": (8,), "alpha": 1e-4, "peso": modelos.PESO_BALANCEADO}],
+    })
+    monkeypatch.setattr(modelos, "TAMANHO_ENSAIO_MLP", 500)
+    monkeypatch.setattr(modelos, "CONFIG_ENSAIO_MLP", {"hidden_layer_sizes": (8,), "alpha": 1e-4, "peso": None})
+    return tmp_path
+
+
+@pytest.fixture
+def avaliacao_ambiente(ambiente, monkeypatch):
+    """Executa a divisão e os experimentos sintéticos e redireciona os arquivos da avaliação."""
+    pt.main()
+    ex.main(["--etapa", "tudo"])
+    destino = ambiente / "avaliacao"
+    for nome, caminho in {"DIR_AVALIACAO": destino, "MANIFESTO": destino / "congelamento.json",
+                          "RESULTADOS": destino / "resultados_2023.csv",
+                          "MODELO_LIGHTGBM": ambiente / "models" / "lgbm.joblib",
+                          "MODELO_MLP": ambiente / "models" / "mlp.joblib"}.items():
+        monkeypatch.setattr(av, nome, caminho)
+    monkeypatch.setattr(config, "DIR_FIGURAS", ambiente / "figuras")
+    return ambiente

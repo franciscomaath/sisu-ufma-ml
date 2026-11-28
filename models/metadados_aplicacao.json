@@ -1,0 +1,136 @@
+{
+  "gerado_em": "2026-11-28T20:14:20+00:00",
+  "codigo": {
+    "commit": "0a31b838fef8ae012b3b7bca3b3c4d7c9e17a038",
+    "alteracoes_nao_commitadas": false
+  },
+  "versoes": {
+    "python": "3.13.17",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "pandas": "3.1.1",
+    "numpy": "2.5.5",
+    "joblib": "1.6.0"
+  },
+  "arquivo_modelo": "pipeline_aplicacao.joblib",
+  "sha256_modelo": "feebfb43cbfbe8c69c41a5ed85db07583f7e8b2cbacb655acd60bb09f1a39a95",
+  "uso": "src.modelo_aplicacao.estimar(entrada, modelo, historico, ano_alvo)",
+  "modelo": {
+    "familia": "logistica",
+    "parametros": {
+      "C": 10.0,
+      "peso": null
+    },
+    "recalibracao": "nenhuma",
+    "anos_treino": [
+      2018,
+      2019,
+      2020,
+      2021
+    ],
+    "historico_de_cortes_no_treino": [
+      2017,
+      2018,
+      2019,
+      2020,
+      2021
+    ],
+    "origem": {
+      "arquivo": "models/modelo_selecionado_A.joblib",
+      "descricao": "logística selecionada em A (D5), sem recalibração; mesmo objeto, sem novo treinamento",
+      "manifesto": "reports/avaliacao_2023/congelamento.json",
+      "manifesto_sha256": "645e6c955aaa3d54e196ea7adf9609fb3db758152d5aabad1dd812cacf2d88b0"
+    }
+  },
+  "limiar": 0.5,
+  "limiar_criterio": "limiar padrão 0,5; não foi otimizado",
+  "atributos": [
+    "NOTA_L",
+    "NOTA_CH",
+    "NOTA_CN",
+    "NOTA_M",
+    "NOTA_R",
+    "NOTA_CANDIDATO",
+    "PERCENTUAL_BONUS",
+    "CORTE_ANO_ANTERIOR",
+    "DIF_CORTE_ANTERIOR",
+    "TEM_NOTA_ZERO",
+    "CODIGO_CAMPUS",
+    "NOME_CURSO_NORM",
+    "GRAU",
+    "TURNO",
+    "MODALIDADE",
+    "EDICAO",
+    "OPCAO"
+  ],
+  "atributos_numericos": [
+    "NOTA_L",
+    "NOTA_CH",
+    "NOTA_CN",
+    "NOTA_M",
+    "NOTA_R",
+    "NOTA_CANDIDATO",
+    "PERCENTUAL_BONUS",
+    "CORTE_ANO_ANTERIOR",
+    "DIF_CORTE_ANTERIOR",
+    "TEM_NOTA_ZERO"
+  ],
+  "atributos_categoricos": [
+    "CODIGO_CAMPUS",
+    "NOME_CURSO_NORM",
+    "GRAU",
+    "TURNO",
+    "MODALIDADE",
+    "EDICAO",
+    "OPCAO"
+  ],
+  "colunas_entrada": [
+    "CODIGO_CAMPUS",
+    "NOME_CURSO_NORM",
+    "GRAU",
+    "TURNO",
+    "MODALIDADE",
+    "EDICAO",
+    "OPCAO",
+    "PERCENTUAL_BONUS",
+    "NOTA_L",
+    "NOTA_CH",
+    "NOTA_CN",
+    "NOTA_M",
+    "NOTA_R"
+  ],
+  "montagem": "src.features.montar_entrada_inferencia (a mesma montagem do treino, D13)",
+  "historico_aplicacao": {
+    "arquivo": "historico_cortes.parquet",
+    "ultimo_ano": 2023,
+    "ano_alvo": 2024
+  },
+  "decisao": {
+    "id": "D15 (resolve a P5)",
+    "data": "2026-11-28",
+    "tipo": "posterior ao teste",
+    "texto": "A aplicação usa a logística sem recalibração no lugar do modelo final registrado (logística + isotônica). A escolha foi feita depois de ver os resultados de 2023.",
+    "modelo_cientifico_registrado": "pipeline_final.joblib (inalterado)"
+  },
+  "metricas_2023_que_participaram_da_decisao": {
+    "aviso": "Estas métricas foram vistas antes da decisão e participaram dela. Não são uma estimativa sem viés do desempenho deste modelo.",
+    "limiar": 0.5,
+    "ap": 0.8110320309020943,
+    "roc_auc": 0.9774307911579387,
+    "brier": 0.029350531967443017,
+    "precisao": 0.8091616874886837,
+    "revocacao": 0.6315715093273035,
+    "f1": 0.7094213826494166,
+    "media_prevista": 0.06783246470647775,
+    "taxa_observada": 0.07760644015003619
+  },
+  "contexto": "Demonstração acadêmica (UFMA, Inteligência Artificial 2026.2) com dados históricos do SISU da UFMA até 2023. Não é uma previsão oficial nem garante aprovação.",
+  "limitacoes": [
+    "Dados históricos do SISU da UFMA de 2017 a 2023; a estimativa para o ano-alvo 2024 usa o corte de 2023 e não foi validada para edições posteriores.",
+    "A probabilidade depende da direção dos cortes no ano: em 2022 o modelo subestimou (média prevista de 2,55% na parte C, contra 7,79% observados).",
+    "Sem corte do ano anterior não há estimativa confiável: a aplicação mostra indisponibilidade.",
+    "Modalidades ou cursos novos, como a Medicina regional de 2023, não têm histórico.",
+    "As duas opções de uma mesma pessoa e inscrições em anos diferentes não são independentes (D9).",
+    "A decisão de usar este modelo foi tomada depois do teste (D15)."
+  ]
+}

@@ -51,11 +51,16 @@ python -m src.verificar_dados  # confere a preparação; grava em reports/concil
 python -m src.particoes        # divide 2022 em A/B/C (D4); grava reports/experimentos/particoes_2022.csv
 python -m src.exploracao       # figuras e tabelas da exploração, só com o treino
 python -m src.experimentos     # busca em A, calibração em B/C; gera models/pipeline_final.joblib e metadados.json
+python -m src.avaliacao --etapa congelar   # confere e registra os modelos sem ler 2023
+python -m src.avaliacao --etapa avaliar    # rodada oficial única em 2023
+python -m src.avaliacao --etapa explicar   # variação dos cortes entre anos (descritiva)
+python -m src.avaliacao --etapa figuras    # refaz a figura P–R com os modelos congelados (sem repetir a rodada)
 pytest -q                # testes (os que usam o parquet real são pulados se ele não existir)
 ```
 
-`models/pipeline_final.joblib` não é versionado: regenere-o com os comandos acima. Os experimentos
-não leem 2023.
+`models/pipeline_final.joblib` (registro científico, D14) e `models/pipeline_aplicacao.joblib` (usado
+pela aplicação, D15) são versionados por exceção no `.gitignore`. Não execute `python -m src.experimentos`
+de novo para substituí-los. Os experimentos não leem 2023; a avaliação final já foi feita e não se repete.
 
 ## Estado do projeto
 
@@ -67,7 +72,7 @@ não leem 2023.
 | Nota do candidato (D12) e montagem compartilhada da entrada (D13) | ✅ Verificadas nos dados de 2017–2023 (`reports/relatorio_conciliacao.md`) |
 | Regra do corte anterior e regressão logística | ✅ Comparadas na validação de 2022 |
 | Divisão A/B/C de 2022, exploração, comparação em A, calibração e limiar | ✅ Feitos (`reports/relatorio_experimentos_2022.md`) |
-| Avaliação final em 2023 | ⏳ Pendente |
+| Avaliação final em 2023 | ✅ Feita (`reports/relatorio_avaliacao_2023.md`) |
 | Aplicação Streamlit | ⏳ A fazer |
 | Artigo SBC e vídeo | ⏳ A fazer |
 
@@ -94,13 +99,29 @@ tests/               testes automatizados
 
 ## Resultados
 
-Na parte A da validação de 2022, a regressão logística (`C=10`, sem peso de classe) teve a maior AP (0,7158), à frente da MLP (0,6521), do LightGBM (0,5977) e da regra do corte anterior (0,5171). Calibração isotônica e limiar 0,3086 foram escolhidos na parte C. Esses números serviram para escolher o modelo; o desempenho final em 2023 ainda não foi medido. [Relatório dos experimentos](reports/relatorio_experimentos_2022.md)
+Na parte A da validação de 2022, a regressão logística (`C=10`, sem peso de classe) teve a maior AP (0,7158), à frente da MLP (0,6521), do LightGBM (0,5977) e da regra do corte anterior (0,5171). Calibração isotônica e limiar 0,3086 foram escolhidos na parte C. [Relatório dos experimentos](reports/relatorio_experimentos_2022.md)
+
+No teste (2023), avaliado uma única vez com os modelos congelados, o modelo final teve AP 0,7882, ROC-AUC 0,9770, Brier 0,0416 e F1 0,6253. Teve o pior F1 entre os modelos aprendidos e superestimou as probabilidades. Uma interpretação compatível com os dados, sem causalidade demonstrada: a mediana da variação dos cortes foi negativa em 2022 (ano da calibração) e positiva em 2023, quando a maioria das ofertas teve corte maior. A regra do corte anterior teve o maior F1 (0,7659), e o LightGBM, a maior AP (0,8141). [Relatório da avaliação final](reports/relatorio_avaliacao_2023.md)
 
 Resultados anteriores, com a regra usando `>` e toda a validação de 2022: [relatório dos baselines](reports/baselines_2022.md).
 
 ## Aplicação
 
-_A preencher: como executar e link público._
+_Interface a construir; link público a preencher._
+
+A aplicação é uma **demonstração acadêmica com dados históricos do SISU da UFMA até 2023**. Ela usa
+a regressão logística **sem recalibração**, com limiar 0,5 (`models/pipeline_aplicacao.joblib` e
+`models/metadados_aplicacao.json`). Essa escolha foi feita **depois** da avaliação em 2023 (D15),
+e por isso as métricas de 2023 desse modelo não são uma estimativa sem viés.
+
+```python
+from src.modelo_aplicacao import carregar_aplicacao, estimar
+modelo, metadados, historico = carregar_aplicacao()
+resultado = estimar(entrada, modelo, historico, ano_alvo=2024)  # entrada: colunas de features.COLUNAS_ENTRADA
+```
+
+Quando não há corte do ano anterior, `estimativa_disponivel` é falso e a interface deve mostrar que
+não há estimativa confiável, em vez de uma probabilidade.
 
 ## Vídeo
 
