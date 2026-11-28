@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src import avaliacao as av
 from src import config
 from src import experimentos as ex
 from src import modelos
@@ -90,3 +91,18 @@ def ambiente(df_limpo_sintetico, tmp_path, monkeypatch):
     monkeypatch.setattr(modelos, "TAMANHO_ENSAIO_MLP", 500)
     monkeypatch.setattr(modelos, "CONFIG_ENSAIO_MLP", {"hidden_layer_sizes": (8,), "alpha": 1e-4, "peso": None})
     return tmp_path
+
+
+@pytest.fixture
+def avaliacao_ambiente(ambiente, monkeypatch):
+    """Executa a divisão e os experimentos sintéticos e redireciona os arquivos da avaliação."""
+    pt.main()
+    ex.main(["--etapa", "tudo"])
+    destino = ambiente / "avaliacao"
+    for nome, caminho in {"DIR_AVALIACAO": destino, "MANIFESTO": destino / "congelamento.json",
+                          "RESULTADOS": destino / "resultados_2023.csv",
+                          "MODELO_LIGHTGBM": ambiente / "models" / "lgbm.joblib",
+                          "MODELO_MLP": ambiente / "models" / "mlp.joblib"}.items():
+        monkeypatch.setattr(av, nome, caminho)
+    monkeypatch.setattr(config, "DIR_FIGURAS", ambiente / "figuras")
+    return ambiente

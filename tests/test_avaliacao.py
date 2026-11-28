@@ -64,21 +64,6 @@ def test_analise_de_erros_soma_as_linhas(df_limpo_sintetico):
     assert hist.loc["Sem histórico", "linhas"] == (teste["MODALIDADE"] != "AC").sum()
 
 
-@pytest.fixture
-def avaliacao_ambiente(ambiente, monkeypatch):
-    """Executa a divisão e os experimentos sintéticos e redireciona os arquivos da avaliação."""
-    pt.main()
-    ex.main(["--etapa", "tudo"])
-    destino = ambiente / "avaliacao"
-    for nome, caminho in {"DIR_AVALIACAO": destino, "MANIFESTO": destino / "congelamento.json",
-                          "RESULTADOS": destino / "resultados_2023.csv",
-                          "MODELO_LIGHTGBM": ambiente / "models" / "lgbm.joblib",
-                          "MODELO_MLP": ambiente / "models" / "mlp.joblib"}.items():
-        monkeypatch.setattr(av, nome, caminho)
-    monkeypatch.setattr(config, "DIR_FIGURAS", ambiente / "figuras")
-    return ambiente
-
-
 def test_congelar_nao_le_2023_e_registra_hashes(avaliacao_ambiente, monkeypatch):
     lidos, original = [], pd.read_parquet
 
