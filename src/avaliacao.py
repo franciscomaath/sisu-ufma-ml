@@ -390,11 +390,51 @@ def etapa_avaliar() -> pd.DataFrame:
     return resultados
 
 
+def variacao_dos_cortes(historico: pd.DataFrame) -> pd.DataFrame:
+    """Para cada ano N, variação do corte em relação a N−1 nas chaves presentes nos dois anos."""
+    chave = config.CHAVE_HISTORICO
+    h = historico.dropna(subset=["CORTE_ANO_ANTERIOR"])
+    anterior = h.assign(ANO=h["ANO"] + 1).rename(columns={"CORTE_ANO_ANTERIOR": "corte_anterior"})
+    pares = h.merge(anterior, on=chave + ["ANO"], how="inner", validate="1:1")
+    pares["variacao"] = pares["CORTE_ANO_ANTERIOR"] - pares["corte_anterior"]
+    t = pares.groupby("ANO")["variacao"].agg(
+        chaves="size", media="mean", mediana="median",
+        subiu_pct=lambda s: 100 * (s > 0).mean(), caiu_pct=lambda s: 100 * (s < 0).mean())
+    return t.reset_index()
+
+
+def figura_variacao(variacao: pd.DataFrame, caminho) -> None:
+    fig, eixo = plt.subplots(figsize=(7.5, 4.2))
+    anos = variacao["ANO"].astype(str)
+    eixo.bar(anos, variacao["mediana"], color="#257de0", width=0.6)
+    for i, v in enumerate(variacao["mediana"]):
+        eixo.text(i, v, f"{v:+.1f}".replace(".", ","), ha="center", va="bottom" if v >= 0 else "top",
+                  color="#191919", fontsize=9)
+    eixo.axhline(0, color="#191919", linewidth=0.8)
+    eixo.set(xlabel="Ano N", ylabel="Mediana de corte(N) − corte(N−1), em pontos",
+             title="Variação do corte em relação ao ano anterior (mesma oferta e modalidade)")
+    _eixo_limpo(eixo)
+    fig.tight_layout()
+    fig.savefig(caminho, dpi=300)
+    plt.close(fig)
+
+
+def etapa_explicar() -> pd.DataFrame:
+    """Análise descritiva posterior à rodada oficial: não carrega nem altera modelos."""
+    if not RESULTADOS.exists():
+        raise SystemExit("A explicação só roda depois da rodada oficial.")
+    variacao = variacao_dos_cortes(pd.read_parquet(config.HISTORICO_CORTES))
+    variacao.to_csv(DIR_AVALIACAO / "variacao_dos_cortes.csv", index=False, lineterminator="\n")
+    figura_variacao(variacao, config.DIR_FIGURAS / "variacao_dos_cortes.png")
+    print(variacao.round(2).to_string(index=False))
+    return variacao
+
+
 def main(argumentos=None) -> None:
     analisador = argparse.ArgumentParser()
-    analisador.add_argument("--etapa", choices=["congelar", "avaliar"], required=True)
+    analisador.add_argument("--etapa", choices=["congelar", "avaliar", "explicar"], required=True)
     etapa = analisador.parse_args(argumentos).etapa
-    etapa_congelar() if etapa == "congelar" else etapa_avaliar()
+    {"congelar": etapa_congelar, "avaliar": etapa_avaliar, "explicar": etapa_explicar}[etapa]()
 
 
 if __name__ == "__main__":

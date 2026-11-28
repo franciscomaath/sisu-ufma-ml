@@ -162,3 +162,23 @@ def test_estimador_base_do_objeto_calibrado(df_limpo_sintetico):
     calibrado = ex.ajustar_calibradores(modelo, x, y)["Isotônica"]
     np.testing.assert_array_equal(av.estimador_base(calibrado).predict_proba(x), modelo.predict_proba(x))
     assert av.estimador_base(modelo) is modelo
+
+
+def test_variacao_dos_cortes():
+    base = {"CODIGO_CAMPUS": 1, "NOME_CURSO_NORM": "X", "GRAU": "B", "TURNO": "N", "EDICAO": 1}
+    h = pd.DataFrame([
+        {**base, "MODALIDADE": "AC", "ANO": 2021, "CORTE_ANO_ANTERIOR": 600.0},
+        {**base, "MODALIDADE": "AC", "ANO": 2022, "CORTE_ANO_ANTERIOR": 590.0},
+        {**base, "MODALIDADE": "AC", "ANO": 2023, "CORTE_ANO_ANTERIOR": 610.0},
+        {**base, "MODALIDADE": "PP", "ANO": 2022, "CORTE_ANO_ANTERIOR": 500.0},
+        {**base, "MODALIDADE": "PP", "ANO": 2023, "CORTE_ANO_ANTERIOR": np.nan},
+    ])
+    t = av.variacao_dos_cortes(h).set_index("ANO")
+    assert list(t.index) == [2022, 2023]
+    assert t.loc[2022, "mediana"] == -10.0 and t.loc[2022, "caiu_pct"] == 100.0
+    assert t.loc[2023, ["chaves", "mediana", "subiu_pct"]].tolist() == [1, 20.0, 100.0]
+
+
+def test_explicar_exige_rodada_oficial(avaliacao_ambiente):
+    with pytest.raises(SystemExit, match="depois da rodada oficial"):
+        av.etapa_explicar()
