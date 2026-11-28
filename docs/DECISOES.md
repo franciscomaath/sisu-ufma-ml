@@ -26,7 +26,7 @@ arquivo em um commit próprio antes de mudar o código, para o registro continua
 | D11 | Histórico de cortes | Parquet versionado no git | Implementada |
 | D12 | Nota do candidato | Calculada das 5 notas; 2 casas, meio centésimo para cima | Implementada; reproduz o CSV de 2017–2023 |
 | D13 | Contrato Modelo ↔ Aplicação | Ver seção própria | Montagem verificada; modelo final salvo; aplicação não existe |
-| D14 | Avaliação final | Uma rodada em 2023 com os modelos congelados | Plano registrado |
+| D14 | Avaliação final | Uma rodada em 2023 com os modelos congelados | Executada em 28/11/2026 |
 
 ---
 
@@ -459,6 +459,16 @@ Qualquer divergência interrompe o processo antes de 2023.
 - A análise de erros (por grupo de modalidade, com e sem histórico, edição e faixa de diferença até o
   corte) é só descritiva: nenhum resultado de 2023 altera o modelo.
 
+**Resultado** (28/11/2026, `reports/relatorio_avaliacao_2023.md`). As conferências do congelamento
+deram diferença 0,0. Em 2023, o modelo final teve AP 0,7882, ROC-AUC 0,9770, Brier 0,0416 e F1 0,6253
+(limiar 0.3086053412462908). Foi o pior F1 e o pior Brier entre os modelos aprendidos: ele
+superestimou as probabilidades (14,39% previstos, contra 7,76% observados). A regra teve o maior F1
+(0,7659), e o LightGBM, a maior AP (0,8141).
+
+A explicação mais provável é a mudança de direção dos cortes: a mediana da variação foi de −13,14
+pontos em 2022, ano da calibração, e de +5,52 em 2023. O modelo final continua sendo o registrado.
+Qualquer troca agora seria uma decisão posterior ao teste e precisa ser declarada assim (P5).
+
 ---
 
 ## Propostas resolvidas
@@ -470,6 +480,20 @@ Qualquer divergência interrompe o processo antes de 2023.
   protocolo da D8.
 - **P4** (D9 e pessoas repetidas entre anos): texto corrigido na D9.
 - **Protocolo de calibração:** definido na D8.
+
+## Propostas em aberto (aguardam a equipe)
+
+### P5. Qual modelo a aplicação usa depois do teste
+
+**Situação.** O modelo final registrado (logística + isotônica) foi o pior em Brier e F1 em 2023,
+porque a calibração feita em 2022 não se transferiu (D14).
+
+**Opções.**
+- (a) Manter o modelo registrado e avisar na aplicação que a probabilidade pode estar superestimada.
+- (b) Trocar pela logística sem recalibração, declarando no artigo que a troca foi feita **depois** do
+  teste e que os números de 2023 deixam de ser uma estimativa sem viés para ela.
+
+Em qualquer caso, a aplicação deve avisar quando não houver corte do ano anterior.
 
 ---
 

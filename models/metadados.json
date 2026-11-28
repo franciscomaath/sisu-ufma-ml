@@ -136,10 +136,28 @@
     "aviso": "A e C foram usadas para escolher; não são estimativas de desempenho final."
   },
   "metricas_teste": {
-    "status": "pendente",
+    "status": "avaliado",
     "ano": [
       2023
-    ]
+    ],
+    "avaliado_em": "2026-11-28T19:14:18+00:00",
+    "linhas": 91178,
+    "positivos": 7076,
+    "limiar": 0.3086053412462908,
+    "ap": 0.788164424931225,
+    "roc_auc": 0.9769717080469422,
+    "brier": 0.04156226652354456,
+    "precisao": 0.466397942873028,
+    "revocacao": 0.9484171848501979,
+    "f1": 0.6252969951083158,
+    "matriz_confusao": {
+      "vn": 76424,
+      "fp": 7678,
+      "fn": 365,
+      "vp": 6711
+    },
+    "tabelas": "reports/avaliacao_2023/",
+    "congelamento_sha256": "645e6c955aaa3d54e196ea7adf9609fb3db758152d5aabad1dd812cacf2d88b0"
   },
   "historico_aplicacao": {
     "arquivo": "historico_cortes.parquet",

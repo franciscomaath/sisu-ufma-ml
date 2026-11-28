@@ -20,6 +20,7 @@ python -m src.features  # histórico de cortes e cobertura por ano
 python -m src.particoes      # divisão de 2022 em A/B/C
 python -m src.exploracao     # figuras da análise exploratória (só treino)
 python -m src.experimentos   # busca em A, calibração em B/C e modelo salvo (não usa 2023)
+python -m src.avaliacao --etapa explicar  # análise descritiva; congelar/avaliar já foram feitos
 pytest -q               # todos os testes devem passar antes de cada commit
 ```
 
@@ -43,6 +44,8 @@ Estas regras protegem a nota. Violar qualquer uma delas é um erro grave, não u
 5. **O teste (2023) é usado uma única vez**, depois que modelo, hiperparâmetros, calibração e
    limiar foram escolhidos na validação. Não ajuste nada olhando o teste. C também não é teste: ela
    foi usada para escolher a calibração e o limiar.
+   **A rodada oficial em 2023 já foi feita em 28/11/2026 (D14)**: não a repita nem ajuste nada
+   com base nela; uma troca de modelo agora é decisão posterior ao teste (P5).
 6. **Semente 42** (`config.SEMENTE`) em tudo que for aleatório.
 7. **A aplicação não reimplementa o pré-processamento.** Ela carrega `models/pipeline_final.joblib`
    e usa a mesma função de montagem de entrada de `src/features.py` (decisão D13).
