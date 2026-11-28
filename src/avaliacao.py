@@ -107,7 +107,13 @@ def melhor_configuracao(busca: pd.DataFrame, familia: str) -> dict:
 
 
 def etapa_congelar() -> dict:
-    """Confere e registra os objetos a avaliar, sem ler 2023 (D14)."""
+    """Confere e registra os objetos a avaliar, sem ler 2023 (D14).
+
+    Recusa rodar, antes de reconstruir qualquer modelo, se o manifesto ou a rodada oficial já existirem.
+    """
+    existentes = [str(c) for c in (MANIFESTO, RESULTADOS) if c.exists()]
+    if existentes:
+        raise SystemExit(f"Congelamento já registrado ou rodada oficial já feita: {existentes}. Nada foi alterado.")
     metadados = json.loads(ex.METADADOS.read_text(encoding="utf-8"))
     selecao = json.loads(ex.ARQUIVO_SELECAO.read_text(encoding="utf-8"))
     busca = pd.read_csv(ex.ARQUIVO_BUSCA)
@@ -263,10 +269,11 @@ def figura_pr(y, escores: dict, caminho) -> None:
     eixo.axhline(np.mean(y), color="#666666", linestyle="--", linewidth=1, label="Taxa de positivos")
     eixo.set(xlim=(0, 1), ylim=(0, 1.02), xlabel="Revocação", ylabel="Precisão",
              title="Curvas precisão–revocação no teste (2023)")
-    eixo.legend(frameon=False, loc="lower left", fontsize=8)
+    # Legenda abaixo do gráfico, para não cobrir a linha da taxa de positivos.
+    eixo.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2, fontsize=8)
     _eixo_limpo(eixo)
     fig.tight_layout()
-    fig.savefig(caminho, dpi=300)
+    fig.savefig(caminho, dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -430,11 +437,57 @@ def etapa_explicar() -> pd.DataFrame:
     return variacao
 
 
+ARQUIVOS_DA_RODADA = ["resultados_2023.csv", "resultados_2023.md", "erros_modelo_final_2023.csv",
+                      "validacao_x_teste.csv", "curva_calibracao_2023.csv", "congelamento.json"]
+MODELOS_CONGELADOS = {LOGISTICA: "logistica_sem_recalibracao", LIGHTGBM: "lightgbm", MLP: "mlp",
+                      FINAL: "pipeline_final"}
+TOLERANCIA_FIGURA = 1e-12
+
+
+def etapa_figuras() -> pd.DataFrame:
+    """Refaz a figura de precisão–revocação sem repetir a rodada oficial (só apresentação).
+
+    Não há escores salvos: as previsões são repetidas com os mesmos objetos congelados, depois de
+    conferir os hashes, sem fit nem escolhas novas. AP e ROC-AUC são conferidas contra
+    resultados_2023.csv antes de gravar a figura. Os arquivos da rodada não são alterados.
+    """
+    if not RESULTADOS.exists() or not MANIFESTO.is_file():
+        raise SystemExit("A etapa de figuras só roda depois da rodada oficial.")
+    manifesto = json.loads(MANIFESTO.read_text(encoding="utf-8"))
+    caminhos = {LOGISTICA: ex.MODELO_SELECIONADO, LIGHTGBM: MODELO_LIGHTGBM, MLP: MODELO_MLP,
+                FINAL: ex.PIPELINE_FINAL}
+    divergentes = [n for n, c in caminhos.items() if sha256_arquivo(c) != manifesto["sha256"][MODELOS_CONGELADOS[n]]]
+    if divergentes:
+        raise SystemExit(f"Modelos diferentes do congelamento: {divergentes}. Figura não gerada.")
+    antes = {n: sha256_arquivo(DIR_AVALIACAO / n) for n in ARQUIVOS_DA_RODADA}
+
+    registrados = pd.read_csv(RESULTADOS).set_index("abordagem")
+    _, x, y = carregar_teste()
+    escores = {REGRA: escore_regra_corte_anterior(x).to_numpy()}
+    escores |= {n: joblib.load(c).predict_proba(x)[:, 1] for n, c in caminhos.items()}
+    conferencia = pd.DataFrame([{
+        "abordagem": n, "ap_registrada": registrados.loc[n, "ap"], "ap_refeita": average_precision_score(y, s),
+        "roc_auc_registrada": registrados.loc[n, "roc_auc"], "roc_auc_refeita": roc_auc_score(y, s),
+    } for n, s in escores.items()])
+    diferenca = np.maximum((conferencia["ap_refeita"] - conferencia["ap_registrada"]).abs(),
+                           (conferencia["roc_auc_refeita"] - conferencia["roc_auc_registrada"]).abs())
+    conferencia["maior_diferenca"] = diferenca
+    if (diferenca > TOLERANCIA_FIGURA).any():
+        raise RuntimeError(f"As previsões refeitas não reproduzem os resultados registrados:\n{conferencia}")
+
+    figura_pr(y, escores, config.DIR_FIGURAS / "teste_2023_precisao_revocacao.png")
+    if any(sha256_arquivo(DIR_AVALIACAO / n) != h for n, h in antes.items()):
+        raise RuntimeError("Um arquivo da rodada oficial mudou durante a etapa de figuras.")
+    print(conferencia.to_string(index=False))
+    return conferencia
+
+
 def main(argumentos=None) -> None:
     analisador = argparse.ArgumentParser()
-    analisador.add_argument("--etapa", choices=["congelar", "avaliar", "explicar"], required=True)
+    analisador.add_argument("--etapa", choices=["congelar", "avaliar", "explicar", "figuras"], required=True)
     etapa = analisador.parse_args(argumentos).etapa
-    {"congelar": etapa_congelar, "avaliar": etapa_avaliar, "explicar": etapa_explicar}[etapa]()
+    {"congelar": etapa_congelar, "avaliar": etapa_avaliar, "explicar": etapa_explicar,
+     "figuras": etapa_figuras}[etapa]()
 
 
 if __name__ == "__main__":

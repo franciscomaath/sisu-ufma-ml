@@ -461,13 +461,16 @@ Qualquer divergência interrompe o processo antes de 2023.
 
 **Resultado** (28/11/2026, `reports/relatorio_avaliacao_2023.md`). As conferências do congelamento
 deram diferença 0,0. Em 2023, o modelo final teve AP 0,7882, ROC-AUC 0,9770, Brier 0,0416 e F1 0,6253
-(limiar 0.3086053412462908). Foi o pior F1 e o pior Brier entre os modelos aprendidos: ele
+(limiar 0.3086053412462908). Foi o pior F1 entre os modelos aprendidos. Seu Brier foi pior que o da
+logística sem recalibração (0,0294) e o do LightGBM (0,0306), e melhor que o da MLP (0,0453). Ele
 superestimou as probabilidades (14,39% previstos, contra 7,76% observados). A regra teve o maior F1
 (0,7659), e o LightGBM, a maior AP (0,8141).
 
-A explicação mais provável é a mudança de direção dos cortes: a mediana da variação foi de −13,14
-pontos em 2022, ano da calibração, e de +5,52 em 2023. O modelo final continua sendo o registrado.
-Qualquer troca agora seria uma decisão posterior ao teste e precisa ser declarada assim (P5).
+Uma interpretação compatível com os dados, sem causalidade demonstrada, é a mudança de direção dos
+cortes. A **mediana** da variação em relação ao ano anterior foi de −13,14 pontos em 2022, ano da
+calibração, e de +5,52 em 2023, quando **a maioria das chaves** (61,7%) teve corte maior. O modelo
+final continua sendo o registrado. Qualquer troca agora seria uma decisão posterior ao teste e precisa
+ser declarada assim (P5).
 
 ---
 
@@ -485,8 +488,9 @@ Qualquer troca agora seria uma decisão posterior ao teste e precisa ser declara
 
 ### P5. Qual modelo a aplicação usa depois do teste
 
-**Situação.** O modelo final registrado (logística + isotônica) foi o pior em Brier e F1 em 2023,
-porque a calibração feita em 2022 não se transferiu (D14).
+**Situação.** O modelo final registrado (logística + isotônica) teve o pior F1 entre os modelos
+aprendidos em 2023 e superestimou as probabilidades. Uma interpretação possível, sem causalidade
+demonstrada, é que a calibração feita em 2022 não se transferiu para 2023 (D14).
 
 **Opções.**
 - (a) Manter o modelo registrado e avisar na aplicação que a probabilidade pode estar superestimada.

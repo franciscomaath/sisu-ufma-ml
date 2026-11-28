@@ -8,11 +8,13 @@ sem nenhum ajuste.
 - **Ranking:** todos melhoraram em relação à validação. O LightGBM teve a maior AP (0,8141) e a maior
   ROC-AUC (0,9779).
 - **Modelo final** (logística + isotônica, limiar 0,3086053412462908): AP 0,7882, Brier 0,0416 e F1
-  0,6253. É **o pior F1 e o pior Brier entre os modelos aprendidos**.
+  0,6253. Teve **o pior F1 entre os modelos aprendidos**. O Brier foi pior que o da logística sem
+  recalibração (0,0294) e o do LightGBM (0,0306), e melhor que o da MLP (0,0453).
 - **Calibração:** o modelo final superestimou a probabilidade (média prevista de 14,39%, contra 7,76%
-  observados), enquanto a logística sem recalibração ficou mais perto (6,78%). A causa provável é uma
-  mudança de direção dos cortes: eles caíram em 2022, ano usado para calibrar, e subiram em 2023
-  (seção 4).
+  observados), enquanto a logística sem recalibração ficou mais perto (6,78%). Uma interpretação
+  compatível com os dados, mas sem causalidade demonstrada, é a mudança de direção dos cortes. A
+  mediana da variação em relação ao ano anterior foi de −13,14 pontos em 2022, ano usado para calibrar,
+  e de +5,52 em 2023, quando 61,7% das chaves tiveram corte maior que em 2022 (seção 4).
 - **Regra histórica:** teve o maior F1 (0,7659).
 
 Nenhum modelo foi alterado depois da leitura de 2023.
@@ -93,7 +95,7 @@ partes são subconjuntos diferentes (`validacao_x_teste.csv`).
 - **Revocação do final:** passou de 0,571 para 0,948, e a precisão caiu de 0,668 para 0,466. Isso
   indica que as probabilidades do final ficaram altas demais.
 
-## 4. Explicação: a direção dos cortes mudou em 2023
+## 4. Interpretação: a direção dos cortes mudou em 2023
 
 `python -m src.avaliacao --etapa explicar` (descritivo, depois da rodada oficial; não carrega
 modelos) mede, para cada oferta e modalidade, a variação do corte em relação ao ano anterior
@@ -108,25 +110,32 @@ modelos) mede, para cada oferta e modalidade, a variação do corte em relação
 | 2022 | 941 | −13,14 | −27,58 | 27,7% | 72,3% |
 | **2023** | 886 | **+5,52** | **+10,63** | **61,7%** | 38,3% |
 
-**Interpretação.** Os números da tabela são medidos; a ligação causal com o resultado é uma
-interpretação.
+**Interpretação.** Os números da tabela foram medidos. A ligação entre eles e o desempenho dos
+modelos é uma **interpretação apoiada nos dados, sem causalidade demonstrada**: nenhum experimento
+isolou o efeito da variação dos cortes.
 
-1. De 2018 a 2022, os cortes tenderam a cair em relação ao ano anterior. **Em 2022 a queda foi a
-   maior da série**: muitos candidatos abaixo do corte de 2021 tiveram nota suficiente. Por isso a
-   regra acertou só 28% dos positivos em A, e a logística, treinada em 2018–2021, subestimou as
-   probabilidades em 2022 (média prevista de 2,55% em C, contra 7,79% observados).
-2. O calibrador isotônico, ajustado em B (2022), aprendeu a **elevar** as probabilidades para
-   compensar essa queda.
-3. **Em 2023 os cortes subiram** pela primeira vez na série. A correção aprendida em 2022 passou a
-   superestimar: a média prevista do final foi 14,39%, contra 7,76% observados. Na faixa de −20 a 0
-   pontos do corte anterior, ele previu 40,95% em média e só 11,74% tiveram nota suficiente.
-4. A regra e os modelos sem recalibração se beneficiaram do mesmo movimento. Com cortes subindo, quem
-   supera o corte anterior tende a ter nota suficiente de novo, e a revocação da regra subiu de 0,28
-   para 0,78.
+1. **2018–2022:** a **mediana** da variação foi negativa em todos os anos. A média, porém, foi positiva
+   em 2019 (+2,06) e em 2020 (+0,55), e a fração de chaves com corte menor variou de 51,2% a 73,9%.
+   **Em 2022 a mediana e a média tiveram as maiores quedas da série** (−13,14 e −27,58), com 72,3% das
+   chaves em queda. Isso é compatível com dois fatos medidos: a regra acertou só 28% dos positivos em
+   A, e a logística, treinada em 2018–2021, previu em média 2,55% em C, contra 7,79% observados.
+2. **Calibrador:** o isotônico, ajustado em B (2022), elevou as probabilidades; em C, a média prevista
+   passou de 2,55% para 6,93%.
+3. **2023:** foi o único ano da série com **mediana positiva** (+5,52), com **a maioria das chaves**
+   (61,7%) em alta e média de +10,63. Nesse ano, o modelo final superestimou: previu 14,39% em média,
+   contra 7,76% observados. Na faixa de −20 a 0 pontos do corte anterior, previu 40,95% em média, e
+   só 11,74% tiveram nota suficiente.
+4. **Regra:** a lógica é assimétrica. Se o corte atual é maior que o anterior, quem alcança o corte
+   atual também supera o anterior. Superar o anterior, porém, não garante alcançar o atual. Com a
+   maioria dos cortes em alta, quase todos os positivos superam o corte anterior: a revocação da
+   regra subiu de 0,28 em A para 0,78 em 2023. Ainda há falsos positivos (1.802), de quem superou o
+   corte anterior mas não o atual. Em 2022 ocorreu o oposto: com cortes em queda, muitos alcançaram o
+   corte atual sem superar o anterior.
 
-**Consequência.** A calibração em um único ano transferiu para 2023 um desvio próprio de 2022. A
-escolha seguiu o protocolo e não foi alterada. Esse é o principal resultado negativo da avaliação e
-deve ser discutido no artigo.
+**Consequência para o trabalho.** Os dados são compatíveis com a hipótese de que a calibração feita
+num único ano carregou para 2023 um ajuste ligado a 2022. A escolha seguiu o protocolo e não foi
+alterada. Esse é o principal resultado negativo da avaliação e deve ser discutido no artigo como
+hipótese.
 
 ## 5. Análise de erros do modelo final
 
@@ -147,14 +156,17 @@ descritiva.
 | ≥ 20 | 3.447 | 3.168 | 3.168 | 259 | 0 | 0,924 | 1,000 | 91,68% | 91,91% |
 
 - **Falsos positivos** (7.678): concentram-se logo abaixo do corte anterior. As faixas de −50 a 0
-  somam 4.669 deles. É o efeito esperado de cortes que subiram.
+  somam 4.669 deles. Isso é compatível com cortes que subiram na maioria das chaves.
 - **Sem histórico** (7.523 linhas): 5.105 são da Medicina regional, modalidade criada em 2023 (D10);
-  as demais estão em AC (1.090) e em cotas. É o recorte com pior Brier (0,128) e o único com
-  revocação baixa (0,676).
+  as demais estão em AC (1.090) e em cotas. **Comparado ao grupo com histórico**, tem Brier maior
+  (0,128 contra 0,034) e revocação menor (0,676 contra 0,981). Não é o pior recorte da tabela: a
+  Medicina regional (0,136) e as faixas de 0 a 20 (0,189) e de −20 a 0 (0,175) têm Brier maior, e as
+  faixas abaixo de −50 (0,128) e de −50 a −20 (0,651) têm revocação menor.
 - **Medicina regional:** sem corte anterior e com categoria desconhecida no one-hot, o modelo se apoia
   nas notas, que são altas em Medicina. Previu 24,92% em média para uma taxa de 2,98%, com 1.308
   falsos positivos.
-- **Acima do corte por 20 pontos ou mais:** previsão bem calibrada (91,68% contra 91,91%).
+- **Acima do corte por 20 pontos ou mais:** a média prevista (91,68%) e a taxa observada (91,91%) estão
+  próximas. Isso indica **concordância agregada** no grupo, mas não comprova calibração dentro dele.
 - **Opção e edição:** variação pequena (Brier entre 0,035 e 0,051).
 
 ## 6. Arquivos e metadados
@@ -191,12 +203,14 @@ corte de 2022.
    teste sem declarar isso. Se a equipe quiser outro modelo para a aplicação (por exemplo, a
    logística sem recalibração), deve registrar a decisão como **posterior ao teste** e não apresentar
    os números de 2023 desse modelo como estimativa sem viés.
-2. **Calibração em um único ano:** a mudança de direção dos cortes mostra que calibrar em um ano pode
-   piorar o ano seguinte. Vale discutir no artigo e na aplicação, por exemplo avisando que a
+2. **Calibração em um único ano:** a mudança de direção dos cortes é compatível com a hipótese de que
+   calibrar em um ano pode piorar o ano seguinte, mas não a demonstra. Vale discutir no artigo e na aplicação, por exemplo avisando que a
    probabilidade pode estar superestimada quando os cortes sobem.
 3. **Casos sem histórico,** principalmente a Medicina regional, têm previsões pouco confiáveis. A
    aplicação deveria avisar quando não há corte anterior.
 4. **Ainda faltam:** a interpretação dos atributos (SHAP ou importância), a variante com `SEXO` e
    `IDADE` (D2) e a aplicação.
-5. **Figura de precisão–revocação:** a legenda encosta na linha da taxa de positivos. Não foi
-   regenerada, para não repetir a rodada oficial.
+5. **Figura de precisão–revocação:** a legenda encostava na linha da taxa de positivos. Foi
+   corrigida numa etapa separada de apresentação (`--etapa figuras`), que repete só as previsões dos
+   objetos congelados, com os hashes conferidos, e confere AP e ROC-AUC contra `resultados_2023.csv`.
+   A rodada oficial não foi repetida, e seus arquivos de resultados não mudaram.

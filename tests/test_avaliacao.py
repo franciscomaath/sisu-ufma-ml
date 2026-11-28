@@ -182,3 +182,55 @@ def test_variacao_dos_cortes():
 def test_explicar_exige_rodada_oficial(avaliacao_ambiente):
     with pytest.raises(SystemExit, match="depois da rodada oficial"):
         av.etapa_explicar()
+
+
+@pytest.mark.parametrize("existente", ["MANIFESTO", "RESULTADOS"])
+def test_congelar_recusa_sobrescrever_e_nao_reconstroi(avaliacao_ambiente, existente):
+    arquivo = getattr(av, existente)
+    arquivo.parent.mkdir(parents=True, exist_ok=True)
+    arquivo.write_text("conteúdo original\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="Nada foi alterado"):
+        av.etapa_congelar()
+    assert arquivo.read_text(encoding="utf-8") == "conteúdo original\n"
+    assert not av.MODELO_LIGHTGBM.exists() and not av.MODELO_MLP.exists()  # nada reconstruído
+
+
+def test_congelar_depois_da_rodada_preserva_tudo(avaliacao_ambiente):
+    av.etapa_congelar()
+    av.etapa_avaliar()
+    antes = {c.name: c.read_bytes() for c in [av.MANIFESTO, av.RESULTADOS, av.MODELO_LIGHTGBM, av.MODELO_MLP]}
+    with pytest.raises(SystemExit, match="Nada foi alterado"):
+        av.etapa_congelar()
+    assert {c.name: c.read_bytes() for c in [av.MANIFESTO, av.RESULTADOS, av.MODELO_LIGHTGBM, av.MODELO_MLP]} == antes
+
+
+def test_figuras_exige_rodada_oficial(avaliacao_ambiente):
+    with pytest.raises(SystemExit, match="depois da rodada oficial"):
+        av.etapa_figuras()
+
+
+def test_figuras_reproduz_resultados_sem_ajustar_nem_alterar_a_rodada(avaliacao_ambiente, monkeypatch):
+    av.etapa_congelar()
+    av.etapa_avaliar()
+    antes = {n: (av.DIR_AVALIACAO / n).read_bytes() for n in av.ARQUIVOS_DA_RODADA}
+    carregar = av.joblib.load
+
+    def carregar_sem_ajuste(caminho):
+        objeto = carregar(caminho)
+        objeto.fit = SemAjuste([0.5]).fit
+        return objeto
+
+    monkeypatch.setattr(av.joblib, "load", carregar_sem_ajuste)
+    conferencia = av.etapa_figuras()
+    assert conferencia["maior_diferenca"].max() <= av.TOLERANCIA_FIGURA
+    assert len(conferencia) == 5
+    assert {n: (av.DIR_AVALIACAO / n).read_bytes() for n in av.ARQUIVOS_DA_RODADA} == antes
+    assert (config.DIR_FIGURAS / "teste_2023_precisao_revocacao.png").is_file()
+
+
+def test_figuras_recusa_modelo_alterado(avaliacao_ambiente):
+    av.etapa_congelar()
+    av.etapa_avaliar()
+    av.MODELO_LIGHTGBM.write_bytes(av.MODELO_LIGHTGBM.read_bytes() + b"\0")
+    with pytest.raises(SystemExit, match="diferentes do congelamento"):
+        av.etapa_figuras()
