@@ -58,9 +58,9 @@ python -m src.avaliacao --etapa figuras    # refaz a figura P–R com os modelos
 pytest -q                # testes (os que usam o parquet real são pulados se ele não existir)
 ```
 
-`models/pipeline_final.joblib` é versionado (exceção no `.gitignore`), e a aplicação o carrega
-diretamente. Não execute `python -m src.experimentos` de novo para substituí-lo. Os experimentos não
-leem 2023; a avaliação final já foi feita e não se repete.
+`models/pipeline_final.joblib` (registro científico, D14) e `models/pipeline_aplicacao.joblib` (usado
+pela aplicação, D15) são versionados por exceção no `.gitignore`. Não execute `python -m src.experimentos`
+de novo para substituí-los. Os experimentos não leem 2023; a avaliação final já foi feita e não se repete.
 
 ## Estado do projeto
 
@@ -107,7 +107,21 @@ Resultados anteriores, com a regra usando `>` e toda a validação de 2022: [rel
 
 ## Aplicação
 
-_A preencher: como executar e link público._
+_Interface a construir; link público a preencher._
+
+A aplicação é uma **demonstração acadêmica com dados históricos do SISU da UFMA até 2023**. Ela usa
+a regressão logística **sem recalibração**, com limiar 0,5 (`models/pipeline_aplicacao.joblib` e
+`models/metadados_aplicacao.json`). Essa escolha foi feita **depois** da avaliação em 2023 (D15),
+e por isso as métricas de 2023 desse modelo não são uma estimativa sem viés.
+
+```python
+from src.modelo_aplicacao import carregar_aplicacao, estimar
+modelo, metadados, historico = carregar_aplicacao()
+resultado = estimar(entrada, modelo, historico, ano_alvo=2024)  # entrada: colunas de features.COLUNAS_ENTRADA
+```
+
+Quando não há corte do ano anterior, `estimativa_disponivel` é falso e a interface deve mostrar que
+não há estimativa confiável, em vez de uma probabilidade.
 
 ## Vídeo
 

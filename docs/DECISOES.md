@@ -25,8 +25,9 @@ arquivo em um commit próprio antes de mudar o código, para o registro continua
 | D10 | Casos sem histórico | Aceitar a perda e declarar | Adotada |
 | D11 | Histórico de cortes | Parquet versionado no git | Implementada |
 | D12 | Nota do candidato | Calculada das 5 notas; 2 casas, meio centésimo para cima | Implementada; reproduz o CSV de 2017–2023 |
-| D13 | Contrato Modelo ↔ Aplicação | Ver seção própria | Montagem verificada; modelo final salvo; aplicação não existe |
+| D13 | Contrato Modelo ↔ Aplicação | Ver seção própria | Arquivos da aplicação definidos (D15); interface não existe |
 | D14 | Avaliação final | Uma rodada em 2023 com os modelos congelados | Executada em 28/11/2026 |
+| D15 | Modelo da aplicação | Logística sem recalibração, limiar 0,5 | Adotada depois do teste (28/11/2026) |
 
 ---
 
@@ -376,13 +377,26 @@ aplicá-la a edições futuras com essa garantia, é preciso confirmar no edital
 
 ## D13. Contrato entre Modelo e Aplicação
 
-Para as duas frentes trabalharem em paralelo, o Modelo entrega e a Aplicação consome:
+**Arquivos que a aplicação carrega** (atualizado em 28/11/2026, D15). Todos estão versionados.
 
 | Artefato | Conteúdo |
 |---|---|
-| `models/pipeline_final.joblib` | Objeto único: pré-processamento + modelo + calibrador. A aplicação chama só `predict_proba` |
-| `models/historico_cortes.parquet` | Cortes por curso, modalidade, edição e ano |
-| `models/metadados.json` | Lista de atributos, limiar, métricas de teste, versões das bibliotecas, data, último ano do histórico |
+| `models/pipeline_aplicacao.joblib` | Pré-processamento + logística, sem calibrador. A aplicação chama só `predict_proba`, por meio de `src.modelo_aplicacao.estimar` |
+| `models/metadados_aplicacao.json` | Atributos, colunas de entrada, montagem, limiar 0,5, origem e SHA-256 do modelo, decisão pós-teste, contexto e limitações |
+| `models/historico_cortes.parquet` | Cortes por curso, modalidade, edição e ano (2017–2023) |
+
+**Registro científico, sem uso pela aplicação:** `models/pipeline_final.joblib` (logística +
+isotônica) e `models/metadados.json`, com as métricas de 2023 (D14). Esses arquivos não são
+alterados.
+
+**Interface.** A aplicação:
+- carrega os arquivos com `src.modelo_aplicacao.carregar_aplicacao()`, que confere o hash do modelo;
+- monta a entrada com `montar_entrada_inferencia`, por meio de `estimar(entrada, modelo, historico,
+  ano_alvo=2024)`;
+- informa que é uma **demonstração acadêmica com dados históricos do SISU da UFMA até 2023** (texto
+  em `modelo_aplicacao.AVISO_DEMONSTRACAO`);
+- quando não há corte do ano anterior (`estimativa_disponivel = False`), **mostra que não há
+  estimativa confiável** (`AVISO_SEM_HISTORICO`) em vez de uma probabilidade.
 
 **Montagem da entrada.** `NOTA_CANDIDATO`, `TEM_NOTA_ZERO`, `CORTE_ANO_ANTERIOR` e
 `DIF_CORTE_ANTERIOR` são calculados por **um único caminho de código** em `src/features.py`, usado no
@@ -413,17 +427,16 @@ enunciado.
 - nenhuma coluna excluída pela D2 nas entradas;
 - sem histórico, corte e diferença ficam ausentes e os outros 15 atributos ficam preenchidos.
 
-**Ainda não existe, portanto não foi verificado:** `pipeline_final.joblib`, `metadados.json`, a
-aplicação e o tratamento dos ausentes pelo Pipeline final.
+**Ainda não existe, portanto não foi verificado:** a interface da aplicação.
 
 **Previsão para um ano novo.** A aplicação usa o corte do **ano mais recente** do histórico (2023),
 chamando a montagem com `ano_alvo` igual a esse ano mais 1 (2024). Com `ano_alvo` maior, não há
 corte de N−1 e os dois atributos ficam ausentes. O desempenho para edições posteriores a 2023 não
 foi validado, e a aplicação precisa informar isso.
 
-**Modelo escolhido na validação (27/11/2026).** `models/pipeline_final.joblib` (não versionado; gerado
-por `python -m src.experimentos`) e `models/metadados.json` existem. A avaliação em 2023 está pendente
-e marcada nos metadados.
+**Histórico do contrato.** O modelo escolhido na validação (27/11/2026) foi salvo em
+`pipeline_final.joblib` e avaliado em 2023 (D14). A aplicação passou a usar
+`pipeline_aplicacao.joblib` pela D15.
 
 ---
 
@@ -469,8 +482,35 @@ superestimou as probabilidades (14,39% previstos, contra 7,76% observados). A re
 Uma interpretação compatível com os dados, sem causalidade demonstrada, é a mudança de direção dos
 cortes. A **mediana** da variação em relação ao ano anterior foi de −13,14 pontos em 2022, ano da
 calibração, e de +5,52 em 2023, quando **a maioria das chaves** (61,7%) teve corte maior. O modelo
-final continua sendo o registrado. Qualquer troca agora seria uma decisão posterior ao teste e precisa
-ser declarada assim (P5).
+final continua sendo o registrado como resultado científico. A aplicação usa outro modelo, por uma
+decisão posterior ao teste (D15).
+
+---
+
+## D15. Modelo da aplicação: logística sem recalibração (decisão posterior ao teste, 28/11/2026)
+
+**Decisão.** A aplicação usa a **regressão logística selecionada em A, sem recalibração**, com o
+**limiar padrão 0,5**. Resolve a P5 pela opção (b).
+
+**É uma decisão posterior ao teste.** Ela foi tomada depois de ver os resultados de 2023 (D14), em
+que esse modelo teve Brier 0,0294 contra 0,0416 do modelo final, e F1 0,7094 contra 0,6253. Por isso
+**as métricas de 2023 dessa logística não são uma estimativa sem viés** do seu desempenho: elas
+participaram da escolha. O artigo deve declarar isso. O resultado científico do protocolo continua
+sendo o do modelo final registrado (D14).
+
+**Artefatos** (`python -m src.modelo_aplicacao`, sem treinamento)
+- `models/pipeline_aplicacao.joblib`: cópia byte a byte de `models/modelo_selecionado_A.joblib`, com
+  SHA-256 `feebfb43cbfbe8c69c41a5ed85db07583f7e8b2cbacb655acd60bb09f1a39a95`, conferido contra
+  `reports/avaliacao_2023/congelamento.json`.
+- `models/metadados_aplicacao.json`: sem recalibração, limiar 0,5, atributos e montagem, origem e
+  decisão, contexto e limitações. As métricas do modelo isotônico não são copiadas.
+- Ficam inalterados: `pipeline_final.joblib`, `metadados.json`, o manifesto e os resultados de 2023.
+
+**Limitações da escolha.**
+- O limiar 0,5 não foi otimizado.
+- A calibração desse modelo depende da direção dos cortes: em 2022 ele subestimou (2,55% previstos na
+  parte C, contra 7,79% observados).
+- Sem corte do ano anterior não há estimativa confiável (D13).
 
 ---
 
@@ -486,18 +526,10 @@ ser declarada assim (P5).
 
 ## Propostas em aberto (aguardam a equipe)
 
-### P5. Qual modelo a aplicação usa depois do teste
+### P5. Qual modelo a aplicação usa depois do teste: resolvida
 
-**Situação.** O modelo final registrado (logística + isotônica) teve o pior F1 entre os modelos
-aprendidos em 2023 e superestimou as probabilidades. Uma interpretação possível, sem causalidade
-demonstrada, é que a calibração feita em 2022 não se transferiu para 2023 (D14).
-
-**Opções.**
-- (a) Manter o modelo registrado e avisar na aplicação que a probabilidade pode estar superestimada.
-- (b) Trocar pela logística sem recalibração, declarando no artigo que a troca foi feita **depois** do
-  teste e que os números de 2023 deixam de ser uma estimativa sem viés para ela.
-
-Em qualquer caso, a aplicação deve avisar quando não houver corte do ano anterior.
+Adotada a opção (b), a logística sem recalibração, na D15, como decisão posterior ao teste. A aplicação
+deve avisar quando não houver corte do ano anterior (D13).
 
 ---
 

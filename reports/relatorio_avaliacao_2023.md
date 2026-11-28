@@ -203,6 +203,9 @@ corte de 2022.
    teste sem declarar isso. Se a equipe quiser outro modelo para a aplicação (por exemplo, a
    logística sem recalibração), deve registrar a decisão como **posterior ao teste** e não apresentar
    os números de 2023 desse modelo como estimativa sem viés.
+   **Decisão posterior (28/11/2026):** a equipe adotou a logística sem recalibração para a aplicação
+   (D15), em arquivos separados (`pipeline_aplicacao.joblib` e `metadados_aplicacao.json`). Os
+   resultados deste relatório não mudam.
 2. **Calibração em um único ano:** a mudança de direção dos cortes é compatível com a hipótese de que
    calibrar em um ano pode piorar o ano seguinte, mas não a demonstra. Vale discutir no artigo e na aplicação, por exemplo avisando que a
    probabilidade pode estar superestimada quando os cortes sobem.

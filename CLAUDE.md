@@ -21,6 +21,7 @@ python -m src.particoes      # divisão de 2022 em A/B/C
 python -m src.exploracao     # figuras da análise exploratória (só treino)
 python -m src.experimentos   # busca em A, calibração em B/C e modelo salvo (não usa 2023)
 python -m src.avaliacao --etapa explicar  # análise descritiva; congelar/avaliar já foram feitos
+python -m src.modelo_aplicacao  # artefatos da aplicação (já gerados; não sobrescreve)
 pytest -q               # todos os testes devem passar antes de cada commit
 ```
 
@@ -47,8 +48,9 @@ Estas regras protegem a nota. Violar qualquer uma delas é um erro grave, não u
    **A rodada oficial em 2023 já foi feita em 28/11/2026 (D14)**: não a repita nem ajuste nada
    com base nela; uma troca de modelo agora é decisão posterior ao teste (P5).
 6. **Semente 42** (`config.SEMENTE`) em tudo que for aleatório.
-7. **A aplicação não reimplementa o pré-processamento.** Ela carrega `models/pipeline_final.joblib`
-   e usa a mesma função de montagem de entrada de `src/features.py` (decisão D13).
+7. **A aplicação não reimplementa o pré-processamento.** Ela carrega `models/pipeline_aplicacao.joblib`
+   com `src.modelo_aplicacao` e usa a mesma montagem de entrada de `src/features.py` (D13 e D15).
+   `pipeline_final.joblib` e `metadados.json` são o registro científico e não são alterados.
 8. **Nunca invente resultados, números ou referências.** Toda métrica citada sai de um script que
    rodou; toda referência do artigo precisa existir. O enunciado anula o componente se isso acontecer.
 
@@ -67,9 +69,10 @@ Estas regras protegem a nota. Violar qualquer uma delas é um erro grave, não u
 
 | Arquivo | Quem gera | Conteúdo |
 |---|---|---|
-| `models/pipeline_final.joblib` | Modelo | Pré-processamento + modelo + calibrador; a aplicação chama só `predict_proba` |
+| `models/pipeline_aplicacao.joblib` | `src.modelo_aplicacao` | Logística sem recalibração (D15); a aplicação chama só `predict_proba` via `estimar` |
+| `models/metadados_aplicacao.json` | `src.modelo_aplicacao` | Limiar 0,5, atributos, montagem, origem, decisão pós-teste, limitações |
 | `models/historico_cortes.parquet` | Etapa 1 | Cortes por curso, modalidade, edição e ano |
-| `models/metadados.json` | Modelo | Atributos, limiar, métricas de teste, versões, data |
+| `models/pipeline_final.joblib`, `models/metadados.json` | Modelo | Registro científico (D14); não usados pela aplicação |
 
 Detalhes em `docs/DECISOES.md`, D13.
 

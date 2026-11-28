@@ -15,6 +15,8 @@ data/processed/*
 models/*.joblib
 # Exceção: o modelo final (11 KB) é carregado pela aplicação (D13)
 !models/pipeline_final.joblib
+# Exceção: o modelo da aplicação (8 KB), D15
+!models/pipeline_aplicacao.joblib
 # CSV bruto deixado na raiz do projeto (o caminho oficial é data/raw/)
 /sisu_ufma_2017_2023.csv
 # Downloads incompletos
