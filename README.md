@@ -42,6 +42,10 @@ pip install -r requirements.txt
 
 ## Como reproduzir
 
+Para usar a interface com o modelo já salvo, siga as [instruções da aplicação](#aplicação).
+Os comandos abaixo documentam o fluxo dos experimentos. Para reproduzir o treinamento,
+trabalhe em uma cópia separada, pois o script grava os artefatos nos caminhos versionados.
+
 ```bash
 # 1. Colocar o CSV em data/raw/sisu_ufma_2017_2023.csv
 python -m src.limpeza    # gera data/processed/sisu_limpo.parquet
@@ -73,7 +77,7 @@ de novo para substituí-los. Os experimentos não leem 2023; a avaliação final
 | Regra do corte anterior e regressão logística | ✅ Comparadas na validação de 2022 |
 | Divisão A/B/C de 2022, exploração, comparação em A, calibração e limiar | ✅ Feitos (`reports/relatorio_experimentos_2022.md`) |
 | Avaliação final em 2023 | ✅ Feita (`reports/relatorio_avaliacao_2023.md`) |
-| Aplicação Streamlit | ⏳ A fazer |
+| Aplicação Streamlit | ✅ Interface local implementada |
 | Artigo SBC e vídeo | ⏳ A fazer |
 
 ## Estrutura
@@ -107,21 +111,24 @@ Resultados anteriores, com a regra usando `>` e toda a validação de 2022: [rel
 
 ## Aplicação
 
-_Interface a construir; link público a preencher._
+Depois de instalar as dependências, execute na raiz do repositório:
 
-A aplicação é uma **demonstração acadêmica com dados históricos do SISU da UFMA até 2023**. Ela usa
-a regressão logística **sem recalibração**, com limiar 0,5 (`models/pipeline_aplicacao.joblib` e
-`models/metadados_aplicacao.json`). Essa escolha foi feita **depois** da avaliação em 2023 (D15),
-e por isso as métricas de 2023 desse modelo não são uma estimativa sem viés.
-
-```python
-from src.modelo_aplicacao import carregar_aplicacao, estimar
-modelo, metadados, historico = carregar_aplicacao()
-resultado = estimar(entrada, modelo, historico, ano_alvo=2024)  # entrada: colunas de features.COLUNAS_ENTRADA
+```bash
+python -m streamlit run app/main.py
 ```
 
-Quando não há corte do ano anterior, `estimativa_disponivel` é falso e a interface deve mostrar que
-não há estimativa confiável, em vez de uma probabilidade.
+Abra o endereço exibido pelo Streamlit no terminal. A interface usa os arquivos versionados em
+`models/` e funciona sem o CSV bruto, o parquet processado ou novo treinamento.
+
+A demonstração usa os cortes de **2023** para simular o ano-alvo **2024**. Selecione uma oferta,
+informe as cinco notas do ENEM, o bônus histórico aplicável e a opção de inscrição. O simulador
+mostra a nota calculada, o corte anterior e a chance estimada de alcançar o corte. Quando falta
+o corte da oferta no histórico, mostra que a estimativa está indisponível.
+
+O pipeline da aplicação usa a regressão logística **sem recalibração**, com limiar 0,5. A escolha
+foi feita depois da avaliação em 2023. As métricas desse ano participaram da decisão e, por isso,
+oferecem evidência retrospectiva sobre o desempenho do modelo escolhido
+([D15](docs/DECISOES.md#d15-modelo-da-aplicação-logística-sem-recalibração-decisão-posterior-ao-teste-28112026)).
 
 ## Vídeo
 

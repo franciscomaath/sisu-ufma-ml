@@ -25,7 +25,7 @@ arquivo em um commit próprio antes de mudar o código, para o registro continua
 | D10 | Casos sem histórico | Aceitar a perda e declarar | Adotada |
 | D11 | Histórico de cortes | Parquet versionado no git | Implementada |
 | D12 | Nota do candidato | Calculada das 5 notas; 2 casas, meio centésimo para cima | Implementada; reproduz o CSV de 2017–2023 |
-| D13 | Contrato Modelo ↔ Aplicação | Ver seção própria | Arquivos da aplicação definidos (D15); interface não existe |
+| D13 | Contrato Modelo ↔ Aplicação | Ver seção própria | Interface local em `app/main.py` |
 | D14 | Avaliação final | Uma rodada em 2023 com os modelos congelados | Executada em 28/11/2026 |
 | D15 | Modelo da aplicação | Logística sem recalibração, limiar 0,5 | Adotada depois do teste (28/11/2026) |
 
@@ -427,7 +427,9 @@ enunciado.
 - nenhuma coluna excluída pela D2 nas entradas;
 - sem histórico, corte e diferença ficam ausentes e os outros 15 atributos ficam preenchidos.
 
-**Ainda não existe, portanto não foi verificado:** a interface da aplicação.
+**Interface Streamlit:** `app/main.py`. O formulário usa as ofertas do ano de referência no
+histórico, aceita notas de 0 a 1.000 com até uma casa decimal e limita o bônus aos percentuais
+observados para a modalidade nos dados do projeto.
 
 **Previsão para um ano novo.** A aplicação usa o corte do **ano mais recente** do histórico (2023),
 chamando a montagem com `ano_alvo` igual a esse ano mais 1 (2024). Com `ano_alvo` maior, não há
