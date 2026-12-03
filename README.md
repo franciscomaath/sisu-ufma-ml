@@ -22,7 +22,7 @@ e devolve uma **probabilidade** de a nota do candidato ser suficiente.
 ## Dados
 
 - **Fonte:** microdados abertos do SISU, Ministério da Educação, Portal de Dados Abertos do MEC
-  (https://dadosabertos.mec.gov.br/sisu). Licença: **a confirmar**.
+  (https://dadosabertos.mec.gov.br/sisu). Licença: Open Database License (ODbL).
 - **Recorte:** UFMA, 2017–2023, duas edições por ano. 1.080.713 inscrições, 31 colunas, 132 cursos, 11 campi.
 - **Privacidade:** o conjunto não tem nome, CPF ou outro identificador pessoal.
 - **Download do CSV consolidado** (~343 MB, não versionado):
@@ -78,7 +78,7 @@ de novo para substituí-los. Os experimentos não leem 2023; a avaliação final
 | Divisão A/B/C de 2022, exploração, comparação em A, calibração e limiar | ✅ Feitos (`reports/relatorio_experimentos_2022.md`) |
 | Avaliação final em 2023 | ✅ Feita (`reports/relatorio_avaliacao_2023.md`) |
 | Aplicação Streamlit | ✅ Interface local implementada |
-| Artigo SBC e vídeo | ⏳ A fazer |
+| Artigo SBC e vídeo | ✅ Entregues em 03/12/2026 |
 
 ## Estrutura
 
@@ -111,6 +111,8 @@ Resultados anteriores, com a regra usando `>` e toda a validação de 2022: [rel
 
 ## Aplicação
 
+**Versão publicada:** https://sisu-ufma-ml.streamlit.app/
+
 Depois de instalar as dependências, execute na raiz do repositório:
 
 ```bash
@@ -132,7 +134,8 @@ oferecem evidência retrospectiva sobre o desempenho do modelo escolhido
 
 ## Vídeo
 
-_A preencher._
+Demonstração da aplicação e resumo dos resultados (3min11):
+https://drive.google.com/file/d/1ItiefE91S4XmJIySGbc6i6IrTIk5rUPF/view?usp=sharing
 
 ## Limitações
 
