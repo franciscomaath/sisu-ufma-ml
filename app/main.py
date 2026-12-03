@@ -1,11 +1,17 @@
 """Interface Streamlit da demonstração acadêmica do SISU na UFMA."""
 
 import re
+import sys
 from html import escape
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+
+# O entrypoint fica em app/, enquanto os módulos do projeto ficam na raiz.
+RAIZ_PROJETO = Path(__file__).resolve().parents[1]
+if str(RAIZ_PROJETO) not in sys.path:
+    sys.path.insert(0, str(RAIZ_PROJETO))
 
 from src.baselines import prever_regra_corte_anterior
 from src.config import CHAVE_CURSO
